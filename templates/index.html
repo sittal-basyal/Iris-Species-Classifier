@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris Species Predictor</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌸 Iris Flower Species Predictor</h1>
+            <p>Enter the measurements of the iris flower to predict its species</p>
+        </header>
+
+        <main>
+            <div class="content-wrapper">
+                <!-- Form Section -->
+                <div class="form-section">
+                    <h2>Input Features</h2>
+                    <form action="/predict" method="post" id="predictionForm">
+                        <div class="form-group">
+                            <label for="sepal_length">Sepal Length (cm):</label>
+                            <input type="number" 
+                                   step="0.1" 
+                                   id="sepal_length" 
+                                   name="sepal_length" 
+                                   min="4.0" 
+                                   max="8.0" 
+                                   value="{{ features.sepal_length if features else 5.1 }}"
+                                   required>
+                            <span class="range-value">4.0 - 8.0 cm</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="sepal_width">Sepal Width (cm):</label>
+                            <input type="number" 
+                                   step="0.1" 
+                                   id="sepal_width" 
+                                   name="sepal_width" 
+                                   min="2.0" 
+                                   max="4.5" 
+                                   value="{{ features.sepal_width if features else 3.5 }}"
+                                   required>
+                            <span class="range-value">2.0 - 4.5 cm</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="petal_length">Petal Length (cm):</label>
+                            <input type="number" 
+                                   step="0.1" 
+                                   id="petal_length" 
+                                   name="petal_length" 
+                                   min="1.0" 
+                                   max="7.0" 
+                                   value="{{ features.petal_length if features else 1.4 }}"
+                                   required>
+                            <span class="range-value">1.0 - 7.0 cm</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="petal_width">Petal Width (cm):</label>
+                            <input type="number" 
+                                   step="0.1" 
+                                   id="petal_width" 
+                                   name="petal_width" 
+                                   min="0.1" 
+                                   max="2.5" 
+                                   value="{{ features.petal_width if features else 0.2 }}"
+                                   required>
+                            <span class="range-value">0.1 - 2.5 cm</span>
+                        </div>
+
+                        <button type="submit" class="predict-btn">Predict Species</button>
+                    </form>
+                </div>
+
+                <!-- Results Section -->
+                <div class="results-section">
+                    <h2>Prediction Result</h2>
+                    
+                    {% if error %}
+                    <div class="error-message">
+                        ❌ {{ error }}
+                    </div>
+                    {% endif %}
+
+                    {% if prediction %}
+                    <div class="result-card">
+                        <div class="prediction-badge">
+                            <h3>Predicted Species:</h3>
+                            <div class="species-name {{ prediction }}">
+                                {{ prediction | upper }}
+                            </div>
+                        </div>
+
+                        {% if probabilities %}
+                        <div class="probabilities">
+                            <h3>Confidence Scores:</h3>
+                            <div class="probability-bars">
+                                {% for species, prob in probabilities.items() %}
+                                <div class="probability-item">
+                                    <span class="species-label">{{ species }}:</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: {{ prob }}">
+                                            {{ prob }}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="input-summary">
+                            <h3>Your Input:</h3>
+                            <ul>
+                                <li>Sepal Length: {{ features.sepal_length }} cm</li>
+                                <li>Sepal Width: {{ features.sepal_width }} cm</li>
+                                <li>Petal Length: {{ features.petal_length }} cm</li>
+                                <li>Petal Width: {{ features.petal_width }} cm</li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="placeholder">
+                        <p>Enter measurements and click predict to see the species</p>
+                        <div class="sample-measurements">
+                            <h4>Sample Measurements:</h4>
+                            <ul>
+                                <li><strong>Setosa:</strong> 5.1, 3.5, 1.4, 0.2</li>
+                                <li><strong>Versicolor:</strong> 5.9, 3.0, 4.2, 1.5</li>
+                                <li><strong>Virginica:</strong> 6.3, 3.3, 6.0, 2.5</li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- API Section -->
+            <div class="api-section">
+                <h3>📡 API Endpoint</h3>
+                <p>You can also use the API directly:</p>
+                <code>
+                    GET /api/predict?sepal_length=5.1&sepal_width=3.5&petal_length=1.4&petal_width=0.2
+                </code>
+            </div>
+        </main>
+
+        <footer>
+            <p>Powered by FastAPI & Scikit-learn | Iris Dataset Classification</p>
+        </footer>
+    </div>
+
+    <script>
+        // Add some interactive features
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('predictionForm');
+            
+            // Add input validation
+            const inputs = document.querySelectorAll('input[type="number"]');
+            inputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    const min = parseFloat(this.min);
+                    const max = parseFloat(this.max);
+                    const value = parseFloat(this.value);
+                    
+                    if (value < min || value > max || isNaN(value)) {
+                        this.style.borderColor = '#ff6b6b';
+                    } else {
+                        this.style.borderColor = '#4ecdc4';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
